@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 安装前准备持久化目录（保存 Google 登录态、配置与代码工作区）
+if [[ -n "${TRIM_PKGVAR:-}" ]]; then
+  mkdir -p "${TRIM_PKGVAR}/config" "${TRIM_PKGVAR}/workspace"
+fi
+exit 0

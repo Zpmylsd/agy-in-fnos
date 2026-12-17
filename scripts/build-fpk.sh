@@ -133,7 +133,7 @@ main() {
   STAGING_DIR="$(mktemp -d)"
 
   cp -a "$FPK_SRC_DIR/." "$STAGING_DIR/"
-  chmod +x "$STAGING_DIR/cmd/main"
+  chmod +x "$STAGING_DIR/cmd/"*
 
   if [[ -n "$VERSION_OVERRIDE" ]]; then
     VERSION_OVERRIDE="${VERSION_OVERRIDE#v}"
