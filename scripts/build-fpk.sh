@@ -91,7 +91,7 @@ resolve_fnpack() {
   local bin_path="$cache_dir/fnpack-${FNPACK_VERSION}-${os_name}-${arch_name}"
   if [[ ! -x "$bin_path" ]]; then
     local url="${FNPACK_URL:-https://static2.fnnas.com/fnpack/fnpack-${FNPACK_VERSION}-${os_name}-${arch_name}}"
-    echo "[build-fpk] 正在下载飞牛官方打包工具: $url"
+    echo "[build-fpk] 正在下载飞牛官方打包工具: $url" >&2
     curl -fL -o "$bin_path" "$url"
     chmod +x "$bin_path"
   fi
