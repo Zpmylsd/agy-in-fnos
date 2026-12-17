@@ -3,7 +3,7 @@
     "stepTitle": "基础配置（内网测试版）",
     "items": [
       {
-        "type": "number",
+        "type": "text",
         "field": "wizard_http_port",
         "label": "可视化窗口端口 (HTTP)",
         "initValue": "3000",
@@ -17,9 +17,8 @@
       {
         "type": "text",
         "field": "wizard_proxy_url",
-        "label": "代理地址（选填，用于访问 Google）",
-        "initValue": "",
-        "placeholder": "例如 http://host.docker.internal:7890 或 socks5h://192.168.1.2:7891"
+        "label": "代理地址（选填，例如 http://host.docker.internal:7890）",
+        "initValue": ""
       }
     ]
   }
