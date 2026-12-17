@@ -8,6 +8,14 @@ TARGET_DIR="/opt/antigravity"
 DOWNLOAD_URL="${AGY_DOWNLOAD_URL:-}"
 LOCAL_TARBALL=""
 ARCH_OVERRIDE=""
+TMP_DIR=""
+
+cleanup() {
+  if [[ -n "${TMP_DIR:-}" && -d "$TMP_DIR" ]]; then
+    rm -rf "$TMP_DIR"
+  fi
+}
+trap cleanup EXIT
 
 usage() {
   cat <<'EOF'
@@ -133,11 +141,9 @@ main() {
     LOCAL_TARBALL="$(find /tmp/agy-offline -maxdepth 1 -type f -name '*.tar.gz' | head -n 1 || true)"
   fi
 
-  local tmp_dir
-  tmp_dir="$(mktemp -d)"
-  trap 'rm -rf "$tmp_dir"' EXIT
+  TMP_DIR="$(mktemp -d)"
 
-  local archive_path="$tmp_dir/antigravity.tar.gz"
+  local archive_path="$TMP_DIR/antigravity.tar.gz"
 
   if [[ -n "$LOCAL_TARBALL" ]]; then
     echo "[install-agy] 使用本地离线安装包: $LOCAL_TARBALL"
@@ -160,7 +166,7 @@ EOF
     curl -fL --retry 3 --connect-timeout 20 -o "$archive_path" "$DOWNLOAD_URL"
   fi
 
-  local extract_dir="$tmp_dir/extracted"
+  local extract_dir="$TMP_DIR/extracted"
   mkdir -p "$extract_dir"
   echo "[install-agy] 正在原样解压官方安装包..."
   tar -xzf "$archive_path" -C "$extract_dir"

@@ -13,6 +13,14 @@ VERSION_OVERRIDE=""
 FNPACK_VERSION="${FNPACK_VERSION:-1.2.1}"
 FNPACK_BIN="${FNPACK_BIN:-}"
 NOSIGN="${FNPACK_NOSIGN:-false}"
+STAGING_DIR=""
+
+cleanup() {
+  if [[ -n "${STAGING_DIR:-}" && -d "$STAGING_DIR" ]]; then
+    rm -rf "$STAGING_DIR"
+  fi
+}
+trap cleanup EXIT
 
 usage() {
   cat <<'EOF'
@@ -122,27 +130,25 @@ main() {
 
   validate_json_files "$FPK_SRC_DIR"
 
-  local staging_dir
-  staging_dir="$(mktemp -d)"
-  trap 'rm -rf "$staging_dir"' EXIT
+  STAGING_DIR="$(mktemp -d)"
 
-  cp -a "$FPK_SRC_DIR/." "$staging_dir/"
-  chmod +x "$staging_dir/cmd/main"
+  cp -a "$FPK_SRC_DIR/." "$STAGING_DIR/"
+  chmod +x "$STAGING_DIR/cmd/main"
 
   if [[ -n "$VERSION_OVERRIDE" ]]; then
     VERSION_OVERRIDE="${VERSION_OVERRIDE#v}"
-    sed -i.bak -E "s|^version[[:space:]]*=.*|version = ${VERSION_OVERRIDE}|" "$staging_dir/manifest"
-    rm -f "$staging_dir/manifest.bak"
+    sed -i.bak -E "s|^version[[:space:]]*=.*|version = ${VERSION_OVERRIDE}|" "$STAGING_DIR/manifest"
+    rm -f "$STAGING_DIR/manifest.bak"
   fi
 
   if [[ -n "$IMAGE_REF" ]]; then
-    sed -i.bak -E "s|image:[[:space:]]*.*|image: ${IMAGE_REF}|" "$staging_dir/app/docker/docker-compose.yaml"
-    rm -f "$staging_dir/app/docker/docker-compose.yaml.bak"
+    sed -i.bak -E "s|image:[[:space:]]*.*|image: ${IMAGE_REF}|" "$STAGING_DIR/app/docker/docker-compose.yaml"
+    rm -f "$STAGING_DIR/app/docker/docker-compose.yaml.bak"
   fi
 
   local app_name app_ver
-  app_name="$(awk -F'=' '/^appname/{gsub(/[[:space:]]/,"",$2); print $2}' "$staging_dir/manifest")"
-  app_ver="$(awk -F'=' '/^version/{gsub(/[[:space:]]/,"",$2); print $2}' "$staging_dir/manifest")"
+  app_name="$(awk -F'=' '/^appname/{gsub(/[[:space:]]/,"",$2); print $2}' "$STAGING_DIR/manifest")"
+  app_ver="$(awk -F'=' '/^version/{gsub(/[[:space:]]/,"",$2); print $2}' "$STAGING_DIR/manifest")"
 
   local fnpack_exec
   fnpack_exec="$(resolve_fnpack)"
@@ -150,7 +156,7 @@ main() {
   mkdir -p "$DIST_DIR"
   echo "[build-fpk] 正在打包 ${app_name} v${app_ver} ..."
 
-  local build_args=("build" "--directory" "$staging_dir")
+  local build_args=("build" "--directory" "$STAGING_DIR")
   if [[ "$NOSIGN" == "true" ]]; then
     build_args+=("--nosign")
   fi
@@ -162,9 +168,9 @@ main() {
 
   # 统一查找生成的 .fpk 并输出规范路径
   local generated_fpk
-  generated_fpk="$(find "$DIST_DIR" "$staging_dir" -maxdepth 2 -type f -name '*.fpk' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
+  generated_fpk="$(find "$DIST_DIR" "$STAGING_DIR" -maxdepth 2 -type f -name '*.fpk' -printf '%T@ %p\n' 2>/dev/null | sort -nr | head -n 1 | cut -d' ' -f2- || true)"
   if [[ -z "$generated_fpk" ]]; then
-    generated_fpk="$(find "$DIST_DIR" "$staging_dir" -maxdepth 2 -type f -name '*.fpk' | head -n 1 || true)"
+    generated_fpk="$(find "$DIST_DIR" "$STAGING_DIR" -maxdepth 2 -type f -name '*.fpk' | head -n 1 || true)"
   fi
 
   if [[ -z "$generated_fpk" ]]; then

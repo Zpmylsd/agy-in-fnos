@@ -1,6 +1,6 @@
 services:
   agy-fnos:
-    image: ghcr.io/your-github-user/agy-in-fnos:latest
+    image: ghcr.io/zpmylsd/agy-in-fnos:latest
     container_name: agy-fnos
     restart: unless-stopped
     shm_size: "2gb"
