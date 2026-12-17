@@ -1,0 +1,3 @@
+#!/bin/bash
+# Openbox 桌面启动后自动拉起官方原版 Antigravity 2.0
+/usr/local/bin/launch-agy &

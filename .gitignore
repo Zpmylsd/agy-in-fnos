@@ -1,0 +1,7 @@
+.env
+dist/
+offline/
+*.fpk
+*.tar.gz
+.DS_Store
+Thumbs.db

@@ -1,0 +1,28 @@
+services:
+  agy-fnos:
+    image: ghcr.io/your-github-user/agy-in-fnos:latest
+    container_name: agy-fnos
+    restart: unless-stopped
+    shm_size: "2gb"
+    security_opt:
+      - seccomp:unconfined
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${wizard_http_port:-3000}:3000"
+      # 后续开启 IPv6 DDNS 直连 HTTPS 时可取消下行注释：
+      # - "3001:3001"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Shanghai
+      - LC_ALL=zh_CN.UTF-8
+      - TITLE=Antigravity 2.0
+      - PROXY_URL=${wizard_proxy_url:-}
+      - NO_PROXY=localhost,127.0.0.1,::1
+      # 内网测试阶段暂不启用密码；后续开放外网访问时可取消注释设置认证：
+      # - CUSTOM_USER=admin
+      # - PASSWORD=your-strong-password
+    volumes:
+      - "${TRIM_PKGVAR}/config:/config"
+      - "${TRIM_PKGVAR}/workspace:/workspace"

@@ -1,0 +1,14 @@
+* text=auto
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+Dockerfile text eol=lf
+manifest text eol=lf
+autostart text eol=lf
+launch-agy text eol=lf
+main text eol=lf
+privilege text eol=lf
+resource text eol=lf
+install text eol=lf
+config text eol=lf

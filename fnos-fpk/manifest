@@ -1,0 +1,12 @@
+appname = agy-fnos
+version = 0.1.0
+display_name = Antigravity 2.0
+desc = Google Antigravity 2.0 桌面应用（容器内原样运行官方安装包，通过浏览器可视化窗口访问）
+arch = x86_64
+source = thirdparty
+maintainer = agy-in-fnos
+os_min_version = 0.9.0
+service_port = 3000
+desktop_uidir = ui
+desktop_applaunchname = agy-fnos.main
+ctl_stop = true

@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 飞牛 fnOS docker-project 生命周期控制脚本
+CONTAINER_NAME="agy-fnos"
+
+is_running() {
+  local running
+  running="$(docker inspect -f '{{.State.Running}}' "$CONTAINER_NAME" 2>/dev/null || echo "false")"
+  [[ "$running" == "true" ]]
+}
+
+log_error() {
+  local msg="$1"
+  echo "$msg" >&2
+  if [[ -n "${TRIM_TEMP_LOGFILE:-}" ]]; then
+    echo "$msg" >> "$TRIM_TEMP_LOGFILE"
+  fi
+}
+
+case "${1:-status}" in
+  start)
+    if is_running; then
+      exit 0
+    fi
+    if docker start "$CONTAINER_NAME" >/dev/null 2>&1; then
+      exit 0
+    fi
+    log_error "无法启动容器 ${CONTAINER_NAME}，请在飞牛 Docker 中查看 agy-fnos 日志。"
+    exit 1
+    ;;
+  stop)
+    if is_running; then
+      docker stop "$CONTAINER_NAME" >/dev/null 2>&1 || true
+    fi
+    exit 0
+    ;;
+  status)
+    if is_running; then
+      exit 0
+    fi
+    exit 3
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|status}" >&2
+    exit 1
+    ;;
+esac

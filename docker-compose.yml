@@ -1,0 +1,34 @@
+services:
+  agy-fnos:
+    image: ${AGY_IMAGE:-agy-fnos:local}
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        AGY_DOWNLOAD_URL: ${AGY_DOWNLOAD_URL:-}
+        SKIP_AGY_INSTALL: ${SKIP_AGY_INSTALL:-false}
+    container_name: agy-fnos
+    restart: unless-stopped
+    shm_size: "2gb"
+    security_opt:
+      - seccomp:unconfined
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${HTTP_PORT:-3000}:3000"
+      # 后续启用 HTTPS 时可取消下行注释：
+      # - "${HTTPS_PORT:-3001}:3001"
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Asia/Shanghai
+      - LC_ALL=zh_CN.UTF-8
+      - TITLE=Antigravity 2.0
+      - PROXY_URL=${PROXY_URL:-}
+      - NO_PROXY=localhost,127.0.0.1,::1
+      # 内网测试阶段暂不启用认证；后续开放外网访问时取消注释并设置强密码：
+      # - CUSTOM_USER=${CUSTOM_USER:-admin}
+      # - PASSWORD=${PASSWORD:-}
+    volumes:
+      - "${CONFIG_DIR:-./data/config}:/config"
+      - "${WORKSPACE_DIR:-./data/workspace}:/workspace"

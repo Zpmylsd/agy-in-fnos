@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 极简启动包装器：配置代理与回环豁免，直接启动原版 Antigravity 2.0（不修改官方包任何文件）
+
+configure_proxy_env() {
+  local proxy="${PROXY_URL:-${HTTPS_PROXY:-${https_proxy:-${HTTP_PROXY:-${http_proxy:-${ALL_PROXY:-${all_proxy:-}}}}}}}"
+
+  # 强制放行本地回环地址，确保 Google OAuth 回调到 localhost 不会走代理
+  local required_no_proxy="localhost,127.0.0.1,::1"
+  local current_no_proxy="${NO_PROXY:-${no_proxy:-}}"
+  local merged="$current_no_proxy"
+  local item
+  IFS=',' read -r -a req_items <<< "$required_no_proxy"
+  for item in "${req_items[@]}"; do
+    if [[ ",$merged," != *",$item,"* ]]; then
+      merged="${merged:+${merged},}${item}"
+    fi
+  done
+  export NO_PROXY="$merged"
+  export no_proxy="$merged"
+
+  ELECTRON_PROXY_ARGS=()
+  if [[ -n "$proxy" ]]; then
+    export HTTP_PROXY="$proxy"
+    export HTTPS_PROXY="$proxy"
+    export ALL_PROXY="$proxy"
+    export http_proxy="$proxy"
+    export https_proxy="$proxy"
+    export all_proxy="$proxy"
+    ELECTRON_PROXY_ARGS=(
+      "--proxy-server=${proxy}"
+      "--proxy-bypass-list=localhost;127.0.0.1;[::1];<-loopback>"
+    )
+  fi
+}
+
+find_agy_binary() {
+  local search_dirs=(
+    "/config/.local/opt/antigravity"
+    "/opt/antigravity"
+  )
+  local dir bin
+  for dir in "${search_dirs[@]}"; do
+    if [[ -d "$dir" ]]; then
+      for name in "Antigravity" "antigravity"; do
+        bin="$(find "$dir" -maxdepth 3 -type f -name "$name" -perm -u+x 2>/dev/null | head -n 1 || true)"
+        if [[ -n "$bin" ]]; then
+          echo "$bin"
+          return 0
+        fi
+      done
+    fi
+  done
+  return 1
+}
+
+configure_proxy_env
+
+# 供自动化单测检查代理环境变量与参数解析
+if [[ "${1:-}" == "--print-env" ]]; then
+  printf 'HTTP_PROXY=%s\n' "${HTTP_PROXY:-}"
+  printf 'HTTPS_PROXY=%s\n' "${HTTPS_PROXY:-}"
+  printf 'ALL_PROXY=%s\n' "${ALL_PROXY:-}"
+  printf 'NO_PROXY=%s\n' "${NO_PROXY:-}"
+  printf 'ELECTRON_PROXY_ARGS=%s\n' "${ELECTRON_PROXY_ARGS[*]:-}"
+  exit 0
+fi
+
+export BROWSER="/usr/bin/chromium"
+export ELECTRON_OZONE_PLATFORM_HINT="x11"
+
+AGY_BIN=""
+if ! AGY_BIN="$(find_agy_binary)"; then
+  # 如果构建时跳过了下载（SKIP_AGY_INSTALL=true），在桌面弹出终端实时下载原版 AGY 2.0
+  if command -v xterm >/dev/null 2>&1; then
+    xterm -T "正在下载官方 Antigravity 2.0..." -e bash -lc \
+      "/usr/local/bin/install-agy.sh --target /config/.local/opt/antigravity || { echo; echo '下载失败，请检查 PROXY_URL 后回车退出'; read -r _; exit 1; }"
+  else
+    /usr/local/bin/install-agy.sh --target /config/.local/opt/antigravity
+  fi
+  AGY_BIN="$(find_agy_binary)"
+fi
+
+cd /workspace 2>/dev/null || cd "$HOME"
+
+exec "$AGY_BIN" \
+  --no-sandbox \
+  --disable-gpu-sandbox \
+  --disable-dev-shm-usage \
+  --password-store=basic \
+  "${ELECTRON_PROXY_ARGS[@]}" \
+  "$@"
